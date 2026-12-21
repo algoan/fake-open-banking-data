@@ -1,6 +1,10 @@
 import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import * as path from 'node:path';
+
+// pdfmake exports an instance whose methods live on its prototype, which a namespace import drops.
+// oxlint-disable-next-line typescript/no-require-imports
 import pdfmake = require('pdfmake');
+
 import { buildSampleStatements, statementFileName } from '../lib/statements';
 import { readJSONFiles, ROOT_DIR } from '../lib/utils';
 import { buildStatementDocument } from '../templates/statement';

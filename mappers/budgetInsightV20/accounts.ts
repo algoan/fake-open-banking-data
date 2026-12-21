@@ -1,3 +1,5 @@
+import { AccountsEntity, TransactionsEntity } from '../../types';
+
 /**
  * Last allocated Budget Insight ID, incremented so that IDs never collide
  */
@@ -15,37 +17,31 @@ function nextId(): number {
 /**
  * Map function to convert an Algoan Account to BI format
  */
-export const algoanAccountsToBIAccounts = (): any => {
-  return (account: any) => ({
-    transactions: account.transactions.map(algoanTransactions()),
-    balance: account.balance,
-    last_update: account.balanceDate,
-    iban: account.iban,
-    bic: account.bic,
-    currency: {
-      id: account.currency,
-    },
-    type: getBIType(account.type),
-    usage: getBIUsage(account.usage),
-    id: nextId(),
-  });
-};
+export const algoanAccountsToBIAccounts = () => (account: AccountsEntity) => ({
+  transactions: account.transactions.map(algoanTransactions()),
+  balance: account.balance,
+  last_update: account.balanceDate,
+  iban: account.iban,
+  bic: account.bic,
+  currency: {
+    id: account.currency,
+  },
+  type: getBIType(account.type),
+  usage: getBIUsage(account.usage),
+  id: nextId(),
+});
 
 /**
  * Map function to convert an Algoan Account to BI format
  */
-export const algoanTransactions = (): any => {
-  return (transaction: any) => {
-    return {
-      date: transaction.dates.debitedAt,
-      rdate: transaction.dates.bookedAt ?? transaction.dates.debitedAt,
-      currency: transaction.currency,
-      value: transaction.amount,
-      original_wording: transaction.description,
-      id: nextId(),
-    };
-  };
-};
+export const algoanTransactions = () => (transaction: TransactionsEntity) => ({
+  date: transaction.dates.debitedAt,
+  rdate: transaction.dates.bookedAt ?? transaction.dates.debitedAt,
+  currency: transaction.currency,
+  value: transaction.amount,
+  original_wording: transaction.description,
+  id: nextId(),
+});
 
 /**
  * Get Budget Insight account type

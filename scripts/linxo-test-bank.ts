@@ -20,4 +20,8 @@ import { FileEntity } from '../types';
     ensureDir(newFilePath);
     writeFileSync(newFilePath, txtStr);
   }
-})();
+})().catch((err: Error) => {
+  console.error(err);
+
+  process.exit(1);
+});

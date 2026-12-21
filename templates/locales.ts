@@ -1,11 +1,11 @@
 export interface StatementLabels {
   bankName: string;
   documentTitle: string;
-  period: (start: string, end: string) => string;
+  period(start: string, end: string): string;
   holder: string;
   account: string;
   defaultAccountName: string;
-  balanceOn: (date: string) => string;
+  balanceOn(date: string): string;
   date: string;
   description: string;
   debit: string;
@@ -14,7 +14,7 @@ export interface StatementLabels {
   total: string;
   and: string;
   disclaimer: string;
-  page: (current: number, count: number) => string;
+  page(current: number, count: number): string;
 }
 
 const FRENCH: StatementLabels = {

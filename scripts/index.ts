@@ -13,13 +13,15 @@ interface TransactionDates {
   bookedAt?: string;
 }
 
+const NOON: number = 12;
+
 /**
  * Add days to a date
  * @param date original date
  * @param nbOfDayToAdd number of days to add
  */
 function addDays(date: string, nbOfDayToAdd: number): string {
-  return dayjs(date).add(nbOfDayToAdd, 'day').set('hour', 12).toISOString();
+  return dayjs(date).add(nbOfDayToAdd, 'day').set('hour', NOON).toISOString();
 }
 
 /**
@@ -28,11 +30,10 @@ function addDays(date: string, nbOfDayToAdd: number): string {
  * @param nbOfDayToAdd number of days to add to dates
  */
 function getDateObject(originalDates: TransactionDates, nbOfDayToAdd: number): TransactionDates {
-  const updatedDates: TransactionDates = {};
-  updatedDates.bookedAt = originalDates.bookedAt ? addDays(originalDates.bookedAt, nbOfDayToAdd) : undefined;
-  updatedDates.debitedAt = originalDates.debitedAt ? addDays(originalDates.debitedAt, nbOfDayToAdd) : undefined;
+  const shift = (date: string | undefined): string | undefined =>
+    date === undefined || date === '' ? undefined : addDays(date, nbOfDayToAdd);
 
-  return updatedDates;
+  return { bookedAt: shift(originalDates.bookedAt), debitedAt: shift(originalDates.debitedAt) };
 }
 
 /**
@@ -87,12 +88,10 @@ export const refreshDates = (sample: Sample): Sample => {
   const fileEntities: FileEntity[] = readJSONFiles(sampleDirectoryPath);
   console.log(`Successfully read all JSON files after ${Date.now() - startingDate} ms`);
 
-  const refreshedSamples: FileEntity[] = fileEntities.map((fileEntity: FileEntity) => {
-    return {
-      ...fileEntity,
-      sample: refreshDates(fileEntity.sample),
-    };
-  });
+  const refreshedSamples: FileEntity[] = fileEntities.map((fileEntity: FileEntity) => ({
+    ...fileEntity,
+    sample: refreshDates(fileEntity.sample),
+  }));
 
   writeJSONFiles(refreshedSamples, sampleDirectoryPath);
   console.log(`Successfully write all JSON files after ${Date.now() - startingDate} ms`);
