@@ -13,16 +13,20 @@
     "test": "tsc && node --test dist/tests/*.test.js",
     "linxo-test-bank": "tsc && node dist/scripts/linxo-test-bank.js",
     "statements": "tsc && node dist/scripts/statements.js",
-    "format:check": "oxfmt --check"
+    "format:check": "oxfmt --check",
+    "lint": "oxlint"
   },
   "dependencies": {
     "dayjs": "^1.11.0",
     "pdfmake": "^0.3.13"
   },
   "devDependencies": {
+    "@algoan/oxlint-config": "^1.0.0",
     "@types/node": "^26.0.0",
     "@types/pdfmake": "^0.3.3",
     "oxfmt": "^0.83.0",
+    "oxlint": "^1.98.0",
+    "oxlint-tsgolint": "^7.1.2000",
     "typescript": "^7.0.0"
   }
 }
