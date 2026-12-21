@@ -1,4 +1,5 @@
 import * as path from 'node:path';
+
 import { readJSONFiles, ROOT_DIR, writeJSONFiles } from '../lib/utils';
 import { algoanAccountsToBIAccounts } from '../mappers/budgetInsightV20/accounts';
 import { algoanAccountsToLinxoAccounts } from '../mappers/linxoDAV3/accounts';

@@ -1,5 +1,6 @@
 import { deepStrictEqual, strictEqual, throws } from 'node:assert';
 import { describe, it } from 'node:test';
+
 import { buildAccountStatements, statementFileName } from '../lib/statements';
 import { AccountsEntity, Statement, TransactionsEntity } from '../types';
 

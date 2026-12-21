@@ -1,8 +1,8 @@
 import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import * as path from 'node:path';
 import pdfmake = require('pdfmake');
-import { readJSONFiles, ROOT_DIR } from '../lib/utils';
 import { buildSampleStatements, statementFileName } from '../lib/statements';
+import { readJSONFiles, ROOT_DIR } from '../lib/utils';
 import { buildStatementDocument } from '../templates/statement';
 import { FileEntity, Statement } from '../types';
 

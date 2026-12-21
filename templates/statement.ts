@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import * as path from 'node:path';
+
 import { TDocumentDefinitions } from 'pdfmake/interfaces';
+
 import { ROOT_DIR } from '../lib/utils';
 import { Statement, StatementLine } from '../types';
 import { localeOf, money, shortDate, StatementLabels } from './locales';

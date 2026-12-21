@@ -1,6 +1,6 @@
 name: Tests
 
-# Checks a pull request before it reaches main: the unit tests, then every generation script the
+# Checks a pull request before it reaches main: the formatting, the unit tests, then every generation script the
 # Refresh Samples Workflow runs, so a dependency update that breaks one of them fails here and not
 # on main. Nothing is committed or published. renovate-automerge.yml requires this check.
 
@@ -30,6 +30,7 @@ jobs:
           cache: 'npm'
       # Same install as the Refresh Samples Workflow.
       - run: npm ci --ignore-scripts
+      - run: npm run format:check
       - run: npm test
       - run: npm start
       - run: npm run convert
