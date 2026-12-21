@@ -1,6 +1,9 @@
 import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import * as path from 'node:path';
-import { FileEntity } from '../types';
+
+import { FileEntity, Sample } from '../types';
+
+const JSON_INDENT: number = 2;
 
 /**
  * Repository root. The scripts run from the tsc output, dist/<dir>/<file>.js, so it is two levels up.
@@ -36,7 +39,7 @@ export function readJSONFiles(dirPath: string): FileEntity[] {
 
       samples.push({
         filename: `${country}/${filename}`,
-        sample: JSON.parse(sample.toString()),
+        sample: JSON.parse(sample.toString()) as Sample,
       });
     });
   }
@@ -57,12 +60,12 @@ export function ensureDir(filePath: string): void {
  * @param fileEntities Refresh sample file with file names
  * @param dirPath Samples directory path
  */
-export function writeJSONFiles(fileEntities: FileEntity[], dirName: string): void {
-  fileEntities.forEach((fileEntity: FileEntity) => {
+export function writeJSONFiles(fileEntities: FileEntity<unknown>[], dirName: string): void {
+  fileEntities.forEach((fileEntity: FileEntity<unknown>) => {
     const filepath: string = `${dirName}/${fileEntity.filename}`;
 
     ensureDir(filepath);
-    writeFileSync(filepath, JSON.stringify(fileEntity.sample, null, 2));
+    writeFileSync(filepath, JSON.stringify(fileEntity.sample, null, JSON_INDENT));
   });
 }
 

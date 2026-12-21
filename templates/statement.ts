@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import * as path from 'node:path';
-import { TDocumentDefinitions } from 'pdfmake/interfaces';
+
+import { Column, Content, ContentTable, TableCell, TDocumentDefinitions } from 'pdfmake/interfaces';
+
 import { ROOT_DIR } from '../lib/utils';
 import { Statement, StatementLine } from '../types';
 import { localeOf, money, shortDate, StatementLabels } from './locales';
@@ -14,6 +16,14 @@ const COLOURS = {
   credit: '#047857',
   debit: '#b91c1c',
 };
+
+/**
+ * Whether an optional field holds a value.
+ * @param value Optional field
+ */
+function hasValue(value: string | undefined): value is string {
+  return value !== undefined && value !== '';
+}
 
 /**
  * Split an IBAN into groups of four characters.
@@ -36,8 +46,8 @@ const LOGO: string = `data:image/png;base64,${readFileSync(
  * @param tag BCP 47 tag
  * @param labels Labels of the statement locale
  */
-function balanceBoxes(statement: Statement, tag: string, labels: StatementLabels): any {
-  const box = (label: string, amount: number): any => ({
+function balanceBoxes(statement: Statement, tag: string, labels: StatementLabels): Content {
+  const box = (label: string, amount: number): Column => ({
     width: '*',
     margin: [0, 0, 0, 0],
     table: {
@@ -79,15 +89,15 @@ function balanceBoxes(statement: Statement, tag: string, labels: StatementLabels
  * @param tag BCP 47 tag
  * @param labels Labels of the statement locale
  */
-function transactionTable(statement: Statement, tag: string, labels: StatementLabels): any {
-  const header: any[] = [
+function transactionTable(statement: Statement, tag: string, labels: StatementLabels): ContentTable {
+  const header: TableCell[] = [
     { text: labels.date, style: 'th' },
     { text: labels.description, style: 'th' },
     { text: labels.debit, style: 'thRight' },
     { text: labels.credit, style: 'thRight' },
   ];
 
-  const rows: any[][] = statement.lines.map((line: StatementLine) => [
+  const rows: TableCell[][] = statement.lines.map((line: StatementLine) => [
     { text: shortDate(line.date, tag), style: 'td' },
     { text: line.description, style: 'td' },
     {
@@ -102,9 +112,11 @@ function transactionTable(statement: Statement, tag: string, labels: StatementLa
     },
   ]);
 
-  const empty: any[][] = [[{ text: labels.noOperations, style: 'td', colSpan: 4, color: COLOURS.muted }, {}, {}, {}]];
+  const empty: TableCell[][] = [
+    [{ text: labels.noOperations, style: 'td', colSpan: 4, color: COLOURS.muted }, {}, {}, {}],
+  ];
 
-  const totals: any[] = [
+  const totals: TableCell[] = [
     { text: '', border: [false, true, false, false] },
     { text: labels.total, style: 'tdTotal', border: [false, true, false, false] },
     {
@@ -128,9 +140,9 @@ function transactionTable(statement: Statement, tag: string, labels: StatementLa
       body: [header, ...(rows.length > 0 ? rows : empty), totals],
     },
     layout: {
-      hLineWidth: (i: number, node: any) => (i === 1 || i === node.table.body.length - 1 ? 0.8 : 0.5),
+      hLineWidth: (i: number, node: ContentTable) => (i === 1 || i === node.table.body.length - 1 ? 0.8 : 0.5),
       vLineWidth: () => 0,
-      hLineColor: (i: number, node: any) =>
+      hLineColor: (i: number, node: ContentTable) =>
         i === 1 ? COLOURS.brand : i === node.table.body.length - 1 ? COLOURS.ink : COLOURS.hairline,
       fillColor: (i: number) => (i === 0 ? COLOURS.band : null),
       paddingLeft: (i: number) => 8,
@@ -210,8 +222,11 @@ export function buildStatementDocument(statement: Statement): TDocumentDefinitio
                     stack: [
                       { text: labels.account, style: 'blockLabel' },
                       { text: statement.accountName, style: 'blockValueStrong' },
-                      { text: statement.iban ? `IBAN ${formatIban(statement.iban)}` : '', style: 'blockValue' },
-                      { text: statement.bic ? `BIC ${statement.bic}` : '', style: 'blockValue' },
+                      {
+                        text: hasValue(statement.iban) ? `IBAN ${formatIban(statement.iban)}` : '',
+                        style: 'blockValue',
+                      },
+                      { text: hasValue(statement.bic) ? `BIC ${statement.bic}` : '', style: 'blockValue' },
                     ],
                   },
                 ],

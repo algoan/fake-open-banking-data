@@ -2,6 +2,39 @@ import { localeOf } from '../templates/locales';
 import { AccountsEntity, Sample, Statement, StatementLine, TransactionsEntity } from '../types';
 
 const DIACRITICS: RegExp = new RegExp('[̀-ͯ]', 'g');
+const CENTS: number = 100;
+const TWO_DIGITS: number = 2;
+
+// Bounds of each part of an ISO 8601 date: YYYY-MM-DD
+const YEAR_END: number = 4;
+const MONTH_START: number = 5;
+const MONTH_END: number = 7;
+const DAY_START: number = 8;
+const DAY_END: number = 10;
+
+/**
+ * The month of an ISO 8601 date, as YYYY-MM.
+ * @param date ISO 8601 date
+ */
+function monthOf(date: string): string {
+  return date.slice(0, MONTH_END);
+}
+
+/**
+ * The year and the month number (1 to 12) of a YYYY-MM month.
+ * @param month Month, as YYYY-MM
+ */
+function yearAndMonth(month: string): [number, number] {
+  return [Number(month.slice(0, YEAR_END)), Number(month.slice(MONTH_START, MONTH_END))];
+}
+
+/**
+ * Pad a day or a month number to two digits.
+ * @param value Day or month number
+ */
+function twoDigits(value: number): string {
+  return String(value).padStart(TWO_DIGITS, '0');
+}
 
 /**
  * Turn a label into a file-name friendly slug.
@@ -29,7 +62,7 @@ function transactionDate(transaction: TransactionsEntity): string {
  * @param amount Amount to round
  */
 function round(amount: number): number {
-  return Math.round(amount * 100) / 100;
+  return Math.round(amount * CENTS) / CENTS;
 }
 
 /**
@@ -37,7 +70,10 @@ function round(amount: number): number {
  * @param month Month, as YYYY-MM
  */
 function daysIn(month: string): number {
-  return new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).getUTCDate();
+  const [year, monthNumber]: [number, number] = yearAndMonth(month);
+
+  // Day 0 of the next month is the last day of this one; Date.UTC months start at 0.
+  return new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
 }
 
 /**
@@ -45,14 +81,17 @@ function daysIn(month: string): number {
  * @param date Reference date
  */
 function lastCompleteMonth(date: string): string {
-  const month: string = date.slice(0, 7);
-  if (Number(date.slice(8, 10)) >= daysIn(month)) {
+  const month: string = monthOf(date);
+  if (Number(date.slice(DAY_START, DAY_END)) >= daysIn(month)) {
     return month;
   }
 
-  const previous: Date = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 2, 1));
+  const [year, monthNumber]: [number, number] = yearAndMonth(month);
+  // Date.UTC months start at 0.
+  const previous: Date = new Date(Date.UTC(year, monthNumber - 1, 1));
+  previous.setUTCMonth(previous.getUTCMonth() - 1);
 
-  return `${previous.getUTCFullYear()}-${String(previous.getUTCMonth() + 1).padStart(2, '0')}`;
+  return `${previous.getUTCFullYear()}-${twoDigits(previous.getUTCMonth() + 1)}`;
 }
 
 /**
@@ -135,7 +174,7 @@ export function buildAccountStatements(account: AccountsEntity, locale: string, 
       return [];
     }
 
-    const monthEnd: string = `${month}-${String(daysIn(month)).padStart(2, '0')}T23:59:59.999Z`;
+    const monthEnd: string = `${month}-${twoDigits(daysIn(month))}T23:59:59.999Z`;
     const balance: number = round(
       transactions
         .filter((transaction: TransactionsEntity) => Date.parse(transactionDate(transaction)) > Date.parse(monthEnd))
@@ -148,7 +187,7 @@ export function buildAccountStatements(account: AccountsEntity, locale: string, 
         period: {
           month,
           start: `${month}-01T12:00:00.000Z`,
-          end: `${month}-${String(daysIn(month)).padStart(2, '0')}T12:00:00.000Z`,
+          end: `${month}-${twoDigits(daysIn(month))}T12:00:00.000Z`,
         },
         openingBalance: balance,
         closingBalance: balance,
@@ -170,18 +209,18 @@ export function buildAccountStatements(account: AccountsEntity, locale: string, 
 
   const months: string[] = [];
   const byMonth: Record<string, TransactionsEntity[]> = {};
-  const lastMonth: string = account.balanceDate.slice(0, 7);
+  const lastMonth: string = monthOf(account.balanceDate);
   for (
-    const cursor: Date = new Date(`${firstDate.slice(0, 7)}-01T00:00:00.000Z`);
-    cursor.toISOString().slice(0, 7) <= lastMonth;
+    const cursor: Date = new Date(`${monthOf(firstDate)}-01T00:00:00.000Z`);
+    monthOf(cursor.toISOString()) <= lastMonth;
     cursor.setUTCMonth(cursor.getUTCMonth() + 1)
   ) {
-    const month: string = cursor.toISOString().slice(0, 7);
+    const month: string = monthOf(cursor.toISOString());
     months.push(month);
     byMonth[month] = [];
   }
   for (const transaction of transactions) {
-    byMonth[transactionDate(transaction).slice(0, 7)].push(transaction);
+    byMonth[monthOf(transactionDate(transaction))].push(transaction);
   }
 
   const statements: Statement[] = months.map((month: string) => {
@@ -207,7 +246,7 @@ export function buildAccountStatements(account: AccountsEntity, locale: string, 
 
     const lastDay: number = daysIn(month);
     const monthStart: string = `${month}-01T12:00:00.000Z`;
-    const monthEnd: string = `${month}-${String(lastDay).padStart(2, '0')}T12:00:00.000Z`;
+    const monthEnd: string = `${month}-${twoDigits(lastDay)}T12:00:00.000Z`;
     const firstOfMonth: string = monthTransactions.length > 0 ? transactionDate(monthTransactions[0]) : monthStart;
     const lastOfMonth: string =
       monthTransactions.length > 0 ? transactionDate(monthTransactions[monthTransactions.length - 1]) : monthStart;
@@ -228,8 +267,8 @@ export function buildAccountStatements(account: AccountsEntity, locale: string, 
 
   const complete: Statement[] = statements.filter(
     ({ period }: Statement) =>
-      period.start.slice(8, 10) === '01' &&
-      period.end.slice(0, 10) === `${period.month}-${String(daysIn(period.month)).padStart(2, '0')}`,
+      period.start.slice(DAY_START, DAY_END) === '01' &&
+      period.end.slice(0, DAY_END) === `${period.month}-${twoDigits(daysIn(period.month))}`,
   );
 
   return complete.length > 0 ? complete : balanceOnly();

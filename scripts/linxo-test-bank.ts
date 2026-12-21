@@ -1,5 +1,6 @@
 import { writeFileSync } from 'node:fs';
 import * as path from 'node:path';
+
 import { ensureDir, readJSONFiles, ROOT_DIR } from '../lib/utils';
 import { getTextStringFromAcc } from '../mappers/linxoV2/accounts';
 import { FileEntity } from '../types';
@@ -19,4 +20,8 @@ import { FileEntity } from '../types';
     ensureDir(newFilePath);
     writeFileSync(newFilePath, txtStr);
   }
-})();
+})().catch((err: Error) => {
+  console.error(err);
+
+  process.exit(1);
+});

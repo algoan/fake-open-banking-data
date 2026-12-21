@@ -18,6 +18,7 @@ export interface AccountsEntity {
   transactions: TransactionsEntity[];
   type: string;
   usage: string;
+  // oxlint-disable-next-line id-denylist -- field of the Algoan account format
   number?: string;
   owners: Owner[];
   iban?: string;
@@ -41,9 +42,9 @@ export interface Dates {
   bookedAt?: string;
 }
 
-export interface FileEntity {
+export interface FileEntity<T = Sample> {
   filename: string;
-  sample: Sample;
+  sample: T;
 }
 
 /**

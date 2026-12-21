@@ -1,41 +1,33 @@
 import * as path from 'node:path';
+
 import { readJSONFiles, ROOT_DIR, writeJSONFiles } from '../lib/utils';
 import { algoanAccountsToBIAccounts } from '../mappers/budgetInsightV20/accounts';
 import { algoanAccountsToLinxoAccounts } from '../mappers/linxoDAV3/accounts';
-import { FileEntity } from '../types';
+import { FileEntity, Sample } from '../types';
 
 const formats: string[] = ['BUDGET_INSIGHT_V2_0', 'LINXO_CONNECT_DIRECT_ACCOUNT_API_V3'];
+
+interface ConvertedSample {
+  format: string;
+  connections: { accounts: object[] }[];
+}
 
 /**
  * Convert an Algoan data sample to another format
  * @param format supported format
  * @param data data to convert
  */
-function convertAlgoanToAnotherFormat(format: string, data: any) {
-  const convertedSample: any = {
-    format,
-  };
-
+function convertAlgoanToAnotherFormat(format: string, data: Sample): ConvertedSample {
   switch (format) {
     case 'BUDGET_INSIGHT_V2_0':
-      convertedSample.connections = [];
-      convertedSample.connections.push({
-        accounts: data.accounts.map(algoanAccountsToBIAccounts()),
-      });
-      break;
+      return { format, connections: [{ accounts: data.accounts.map(algoanAccountsToBIAccounts()) }] };
 
     case 'LINXO_CONNECT_DIRECT_ACCOUNT_API_V3':
-      convertedSample.connections = [];
-      convertedSample.connections.push({
-        accounts: data.accounts.map(algoanAccountsToLinxoAccounts()),
-      });
-      break;
+      return { format, connections: [{ accounts: data.accounts.map(algoanAccountsToLinxoAccounts()) }] };
 
     default:
       throw new Error(`${format} is an unknown format`);
   }
-
-  return convertedSample;
 }
 
 (async () => {
@@ -44,7 +36,7 @@ function convertAlgoanToAnotherFormat(format: string, data: any) {
    */
   const sampleDirectoryPath: string = path.join(ROOT_DIR, 'samples/');
   const fileEntities: FileEntity[] = readJSONFiles(sampleDirectoryPath);
-  const convertedFiles: FileEntity[] = [];
+  const convertedFiles: FileEntity<ConvertedSample>[] = [];
 
   for (const format of formats) {
     const dirPath: string = path.join(ROOT_DIR, `raw-data/${format.toLocaleLowerCase()}`);
